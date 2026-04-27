@@ -1,6 +1,6 @@
-import numpy as np
 import jax
 import jax.numpy as jnp
+import numpy as np
 
 LOOKUP = np.arange(10) * 2 + 1
 

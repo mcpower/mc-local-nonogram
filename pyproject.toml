@@ -20,3 +20,6 @@ project-includes = [
     "**/*.py*",
     "**/*.ipynb",
 ]
+
+[tool.ruff.lint]
+preview = true
