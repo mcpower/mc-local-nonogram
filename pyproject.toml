@@ -12,6 +12,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pyrefly>=0.62.0",
+    "ruff>=0.15.12",
 ]
 
 [tool.pyrefly]
