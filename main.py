@@ -20,16 +20,16 @@ def uint_storing(bits: int):
 
 
 def unpack_bitboard(cols: int, bitboard: jnp.ndarray) -> jnp.ndarray:
-    assert len(bitboard.shape) == 1
-    return bitboard[:, jnp.newaxis] >> jnp.arange(cols, dtype=bitboard.dtype) & 1
+    return (
+        jnp.expand_dims(bitboard, axis=-1) >> jnp.arange(cols, dtype=bitboard.dtype) & 1
+    )
 
 
 def pack_bitboard(unpacked_bitboard: jnp.ndarray) -> jnp.ndarray:
-    assert len(unpacked_bitboard.shape) == 2
-    cols = unpacked_bitboard.shape[1]
+    cols = unpacked_bitboard.shape[-1]
     dtype = uint_storing(cols)
     return jnp.sum(
-        unpacked_bitboard << jnp.arange(cols, dtype=dtype), axis=1, dtype=dtype
+        unpacked_bitboard << jnp.arange(cols, dtype=dtype), axis=-1, dtype=dtype
     )
 
 
