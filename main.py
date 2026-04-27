@@ -122,6 +122,26 @@ def transpose_bitboard_unrolled(cols: int, bitboard: jnp.ndarray) -> jnp.ndarray
     return jnp.fromfunction(new_row_value, (cols,), dtype=new_type)
 
 
+def locally_solve_bitboard(lookup: jnp.ndarray, bitboard: jnp.ndarray) -> jnp.ndarray:
+    assert len(bitboard.shape) == 1
+    n = bitboard.shape[0]
+
+    transposed_bitboard = transpose_bitboard_unrolled(n, bitboard)
+
+    known = jnp.zeros_like(bitboard)
+    # Solve rows, then cols, then rows, etc.
+    # Assume we solve 1 square at each step (except for the first, which could
+    # be zero).
+    # We'd need ceil(n*n / 2) row+col iterations.
+    for _ in range((n * n + 1) // 2):
+        known = lookup[bitboard, known]
+        known = transpose_bitboard_unrolled(n, known)
+        known = lookup[transposed_bitboard, known]
+        known = transpose_bitboard_unrolled(n, known)
+
+    return known
+
+
 def main():
     bitboard = jnp.array([9, 8, 9, 6], dtype=jnp.uint8)
 
@@ -150,6 +170,12 @@ def main():
     print("lookup:")
     print(f"{make_lookup(2) = }")
     print(f"{make_lookup(3) = }")
+
+    lookup = make_lookup(4)
+    print("solving the below:")
+    print(unpack_bitboard(4, bitboard))
+    print("final solve progress:")
+    print(unpack_bitboard(4, locally_solve_bitboard(lookup, bitboard)))
 
 
 if __name__ == "__main__":
