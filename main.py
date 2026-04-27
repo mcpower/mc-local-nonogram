@@ -2,9 +2,6 @@ import functools
 
 import jax
 import jax.numpy as jnp
-import numpy as np
-
-LOOKUP = np.arange(10) * 2 + 1
 
 
 def uint_storing(bits: int):
@@ -88,16 +85,7 @@ def transpose_bitboard_unrolled(cols: int, bitboard: jnp.ndarray) -> jnp.ndarray
     return jnp.fromfunction(new_row_value, (cols,), dtype=new_type)
 
 
-def f(i: jax.typing.ArrayLike) -> jax.Array:
-    return jax.lax.dynamic_index_in_dim(LOOKUP, i, keepdims=False)
-
-
 def main():
-    lookups = jnp.arange(10)[::-1]
-    print(lookups)
-    mapped = jax.vmap(f, (0,))
-    print(mapped(lookups))
-
     bitboard = jnp.array([9, 8, 9, 6], dtype=jnp.uint8)
 
     print()
@@ -106,14 +94,12 @@ def main():
     transpose = jax.jit(functools.partial(transpose_bitboard, 4))
     transposed = transpose(bitboard)
     print(f"{transposed = }")
-    print(jax.make_jaxpr(transpose)(bitboard))
 
     print()
     print("transpose unrolled:")
     transpose = jax.jit(functools.partial(transpose_bitboard_unrolled, 4))
     transposed = transpose(bitboard)
     print(f"{transposed = }")
-    print(jax.make_jaxpr(transpose)(bitboard))
 
     print()
     print("clues:")
