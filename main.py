@@ -1,4 +1,5 @@
 import functools
+import timeit
 
 import jax
 import jax.numpy as jnp
@@ -142,6 +143,22 @@ def locally_solve_bitboard(lookup: jnp.ndarray, bitboard: jnp.ndarray) -> jnp.nd
     return known
 
 
+@jax.jit(static_argnums=(0,))
+def locally_solvable_squares(n: int) -> jnp.ndarray:
+    lookup = make_lookup(n)
+    small_dtype = uint_storing(n)
+    big_dtype = uint_storing(n * n)
+
+    all_packed_boards = jnp.arange(2 ** (n * n), dtype=big_dtype)
+
+    def is_locally_solvable(packed_board: jnp.ndarray) -> jnp.ndarray:
+        bitboard = (packed_board >> (jnp.arange(n) * n)) & ((1 << n) - 1)
+        solved = locally_solve_bitboard(lookup, bitboard.astype(small_dtype))
+        return jnp.all(solved == (1 << n) - 1)
+
+    return jnp.sum(jax.vmap(is_locally_solvable, (-1,))(all_packed_boards))
+
+
 def main():
     bitboard = jnp.array([9, 8, 9, 6], dtype=jnp.uint8)
 
@@ -176,6 +193,13 @@ def main():
     print(unpack_bitboard(4, bitboard))
     print("final solve progress:")
     print(unpack_bitboard(4, locally_solve_bitboard(lookup, bitboard)))
+
+    print()
+    print("locally solvable squares:")
+    start = timeit.default_timer()
+    print(f"{locally_solvable_squares(5) = }")
+    end = timeit.default_timer()
+    print(f"took {end - start} secs")
 
 
 if __name__ == "__main__":
