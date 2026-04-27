@@ -5,7 +5,7 @@ import jax.numpy as jnp
 LOOKUP = np.arange(10) * 2 + 1
 
 
-def f(i):
+def f(i: jax.typing.ArrayLike) -> jax.Array:
     return jax.lax.dynamic_index_in_dim(LOOKUP, i, keepdims=False)
 
 
