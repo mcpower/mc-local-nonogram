@@ -49,6 +49,43 @@ def clue_from_unpacked(unpacked_bitrow: jnp.ndarray) -> jnp.ndarray:
     return clues.astype(uint_storing(cols.bit_length()))
 
 
+@jax.jit(static_argnums=(0,))
+def make_lookup(n: int) -> jnp.ndarray:
+    # returns a (2**n, 2**n) LUT such that
+    #   lut[packed][known] = new_known
+    dtype = uint_storing(n)
+    all_packed = jnp.arange(2**n, dtype=dtype)
+    all_clues = jax.vmap(
+        lambda packed: clue_from_unpacked(unpack_bitboard(n, packed)), (0,)
+    )(all_packed)
+
+    def lookup_for_packed(packed: jnp.ndarray) -> jnp.ndarray:
+        # returns a (2**n,) LUT such that
+        #   lut[known] = new_known
+        assert len(packed.shape) == 0
+        clue = all_clues[packed]
+        matching_clues = jnp.all(all_clues == clue, axis=-1)
+        mismatches = all_packed ^ packed
+
+        def lookup_for_known(known: jnp.ndarray) -> jnp.ndarray:
+            # returns a (,) value of new_known
+
+            matching_known = (mismatches & known) == 0
+            filler = ~jnp.array(0, dtype=dtype)
+            match_indices = matching_clues & matching_known
+            one_matches = jnp.bitwise_and.reduce(
+                jnp.where(match_indices, all_packed, filler)
+            )
+            zero_matches = jnp.bitwise_and.reduce(
+                jnp.where(match_indices, ~all_packed, filler)
+            ) & ((1 << n) - 1)
+            return one_matches | zero_matches
+
+        return jax.vmap(lookup_for_known, (0,))(all_packed)
+
+    return jax.vmap(lookup_for_packed, (0,))(all_packed)
+
+
 def transpose_bitboard(cols: int, bitboard: jnp.ndarray) -> jnp.ndarray:
     """
     Args:
@@ -108,6 +145,11 @@ def main():
     )
     print(f"{get_clues(bitboard) = }")
     print(f"{get_clues(transposed) = }")
+
+    print()
+    print("lookup:")
+    print(f"{make_lookup(2) = }")
+    print(f"{make_lookup(3) = }")
 
 
 if __name__ == "__main__":
