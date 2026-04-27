@@ -46,7 +46,7 @@ def clue_from_unpacked(unpacked_bitrow: jnp.ndarray) -> jnp.ndarray:
         jax.lax.max(raw_clues, 0), size=max_clues, fill_value=-1
     )[0]
     clues = jnp.where(raw_clue_idx >= 0, raw_clues[raw_clue_idx], 0)
-    return clues
+    return clues.astype(uint_storing(cols.bit_length()))
 
 
 def transpose_bitboard(cols: int, bitboard: jnp.ndarray) -> jnp.ndarray:
