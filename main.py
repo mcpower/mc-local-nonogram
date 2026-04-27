@@ -7,6 +7,32 @@ import numpy as np
 LOOKUP = np.arange(10) * 2 + 1
 
 
+def uint_storing(bits: int):
+    if bits <= 8:
+        return jnp.uint8
+    if bits <= 16:
+        return jnp.uint16
+    if bits <= 32:
+        return jnp.uint32
+
+    assert bits <= 64
+    return jnp.uint64
+
+
+def unpack_bitboard(cols: int, bitboard: jnp.ndarray) -> jnp.ndarray:
+    assert len(bitboard.shape) == 1
+    return bitboard[:, jnp.newaxis] >> jnp.arange(cols, dtype=bitboard.dtype) & 1
+
+
+def pack_bitboard(unpacked_bitboard: jnp.ndarray) -> jnp.ndarray:
+    assert len(unpacked_bitboard.shape) == 2
+    cols = unpacked_bitboard.shape[1]
+    dtype = uint_storing(cols)
+    return jnp.sum(
+        unpacked_bitboard << jnp.arange(cols, dtype=dtype), axis=1, dtype=dtype
+    )
+
+
 def transpose_bitboard(cols: int, bitboard: jnp.ndarray) -> jnp.ndarray:
     """
     Args:
@@ -16,26 +42,8 @@ def transpose_bitboard(cols: int, bitboard: jnp.ndarray) -> jnp.ndarray:
     Returns:
         Array of shape (cols,), dtype uint (smallest that fits rows).
     """
-    assert len(bitboard.shape) == 1
-    rows = bitboard.shape[0]
-    if rows <= 8:
-        new_type = jnp.uint8
-    elif rows <= 16:
-        new_type = jnp.uint16
-    elif rows <= 32:
-        new_type = jnp.uint32
-    else:
-        assert rows <= 64
-        new_type = jnp.uint64
 
-    return jnp.sum(
-        (
-            bitboard[:, jnp.newaxis] >> jnp.arange(cols, dtype=bitboard.dtype) & 1
-        ).transpose()
-        << jnp.arange(rows, dtype=new_type),
-        axis=1,
-        dtype=new_type,
-    )
+    return pack_bitboard(jnp.transpose(unpack_bitboard(cols, bitboard)))
 
 
 def transpose_bitboard_unrolled(cols: int, bitboard: jnp.ndarray) -> jnp.ndarray:
@@ -49,15 +57,7 @@ def transpose_bitboard_unrolled(cols: int, bitboard: jnp.ndarray) -> jnp.ndarray
     """
     assert len(bitboard.shape) == 1
     rows = bitboard.shape[0]
-    if rows <= 8:
-        new_type = jnp.uint8
-    elif rows <= 16:
-        new_type = jnp.uint16
-    elif rows <= 32:
-        new_type = jnp.uint32
-    else:
-        assert rows <= 64
-        new_type = jnp.uint64
+    new_type = uint_storing(rows)
 
     zero = new_type(0)
 
