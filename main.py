@@ -140,8 +140,8 @@ def main():
 
     print()
     print("clues:")
-    get_clues = jax.vmap(
-        lambda bitrow: clue_from_unpacked(unpack_bitboard(4, bitrow)), (-1,)
+    get_clues = jax.jit(
+        jax.vmap(lambda bitrow: clue_from_unpacked(unpack_bitboard(4, bitrow)), (-1,))
     )
     print(f"{get_clues(bitboard) = }")
     print(f"{get_clues(transposed) = }")
